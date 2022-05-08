@@ -3,7 +3,7 @@
 Programmatically monad is a combination of 2 things:
 
 - Container
-- Binding function (`mona` uses `>>` operator override for it)
+- Binding function
 
 Container is some shell for value that provides additional meta-information about how we should process this value. Binding function is actual implementation of this processing. Generally it can be completely anything, but there are a few common and useful abstractions that we are going to discuss.
 
@@ -36,3 +36,75 @@ def bind(f, cnt):
       case value:
          return f(cnt)
 ```
+
+With this bind function we can stop raising exception all the time and instead return them and explicitly mark that this function can fail for some reason. Like this:
+
+```python
+from pathlib import Path
+import numpy as np
+
+
+def read_image(path: Path) -> np.ndarray | Exception:
+   ...
+
+def convert_to_grayscale(image: np.ndarray) -> np.ndarray:
+   ...
+
+p: Path = ...
+bind(convert_to_grayscale, read_image(p))
+```
+
+However this syntax is not really good-looking and it's hard to read what is going on here. This is why we need pipelines for story-telling style of programs.
+
+---
+
+## Monads API
+
+- `Pipe` for executing sync functions as some pipeline
+   - Binding functions
+      - `then: (pipe, f) -> pipe)`
+      - `then_future: (pipe, f) -> future`
+      - `then_result: (pipe, f) -> result`
+      - `then_maybe: (pipe, f) -> maybe`
+      - `then_future_result: (pipe, f) -> future_result`
+      - `then_future_maybe: (pipe, f) -> future_maybe`
+- `Future` for executing async (and sync) function as some pipeline style
+   - Binding functions
+      - `then: (future, f) -> future)`
+      - `then_future: (future, f) -> future`
+- `Result` for handling sync functions that might raise or return exception 
+   - Containers
+      - `Success`
+      - `Failure`
+   - Binding functions
+      - `then: (success, f) -> result`
+      - `otherwise: (failure, f) -> result`
+      - `then_future: (success, f) -> future_result`
+      - `otherwise_future: (failure, f) -> future_result`
+- `FutureResult` for handling async (and sync) function that might raise of return exception
+   - Containers
+      - `FutureSuccess`
+      - `FutureFailure`
+   - Binding functions
+      - `then: (future_success, f) -> future_result`
+      - `otherwise: (future_failure, f) -> future_result`
+      - `then_future: (future_success, f) -> future_result`
+      - `otherwise_future: (future_failure, f) -> future_result`
+- `Maybe` for handling sync functions that might return `None`
+   - Containers
+      - `Some`
+      - `Nothing`
+   - Binding functions
+      - `then: (some, f) -> maybe`
+      - `otherwise: (nothing, f) -> maybe`
+      - `then_future: (some, f) -> future_maybe`
+      - `otherwise_future: (nothing, f) -> future_maybe`
+- `FutureMaybe` for handling async (and sync) functions that might return `None`
+   - Containers
+      - `FutureSome`
+      - `FutureNothing`
+   - Binding functions
+      - `then: (future_some, f) -> future_maybe`
+      - `otherwise: (future_nothing, f) -> future_maybe`
+      - `then_future: (future_some, f) -> future_maybe`
+      - `otherwise_future: (future_nothing, f) -> future_maybe`
